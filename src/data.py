@@ -12,13 +12,13 @@ from scipy.ndimage import gaussian_filter
 
 BBBC038_URL = "https://data.broadinstitute.org/bbbc/BBBC038/stage1_train.zip"
 def download_bbbc038(data_dir: Path = Path("/tmp/bbbc038")) -> Path:
-        """download BBBC038 microscopy data and extract it."""
+    """Download BBBC038 microscopy data and extract it."""
     data_dir.mkdir(parents=True, exist_ok=True)
     zip_path = data_dir / "stage1_train.zip"
     extract_dir = data_dir / "stage1_train"
 
     if not zip_path.exists():
-        print("BBBC038 indiriliyor...")
+        print("Downloading BBBC038...")
         urllib.request.urlretrieve(BBBC038_URL, zip_path)
 
     if not extract_dir.exists():
