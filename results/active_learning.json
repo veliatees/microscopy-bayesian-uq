@@ -1,0 +1,48 @@
+{
+  "random": [
+    {
+      "round": 0,
+      "n_labeled": 30,
+      "id_dice": 0.9078241060320659,
+      "ood_dice": 0.00023186044166261107,
+      "picked_ood": 0
+    },
+    {
+      "round": 1,
+      "n_labeled": 50,
+      "id_dice": 0.8969570442521344,
+      "ood_dice": 0.7167667592639846,
+      "picked_ood": 7
+    },
+    {
+      "round": 2,
+      "n_labeled": 70,
+      "id_dice": 0.9056095107503211,
+      "ood_dice": 0.7165092545405336,
+      "picked_ood": 5
+    }
+  ],
+  "epistemic": [
+    {
+      "round": 0,
+      "n_labeled": 30,
+      "id_dice": 0.9078241060320659,
+      "ood_dice": 0.00023186044166261107,
+      "picked_ood": 0
+    },
+    {
+      "round": 1,
+      "n_labeled": 50,
+      "id_dice": 0.9051149117430974,
+      "ood_dice": 0.6786033026342219,
+      "picked_ood": 20
+    },
+    {
+      "round": 2,
+      "n_labeled": 70,
+      "id_dice": 0.9008330157800953,
+      "ood_dice": 0.746391343993859,
+      "picked_ood": 18
+    }
+  ]
+}

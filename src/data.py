@@ -1,12 +1,12 @@
+import os
+import shutil
+import ssl
+import subprocess
 import urllib.request
 import zipfile
 from pathlib import Path
-from skimage.segmentation import find_boundaries
-
+from PIL import Image
 import numpy as np
-from skimage import io as skio
-
-import random
 import torch
 from scipy.ndimage import gaussian_filter
 
@@ -19,7 +19,19 @@ def download_bbbc038(data_dir: Path = Path("/tmp/bbbc038")) -> Path:
 
     if not zip_path.exists():
         print("Downloading BBBC038...")
-        urllib.request.urlretrieve(BBBC038_URL, zip_path)
+        cafile = os.environ.get("SSL_CERT_FILE")
+        if not cafile:
+            try:
+                import certifi
+                cafile = certifi.where()
+            except ImportError:
+                cafile = None
+        ctx = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+        try:
+            with urllib.request.urlopen(BBBC038_URL, context=ctx) as resp, open(zip_path, "wb") as f:
+                shutil.copyfileobj(resp, f)
+        except urllib.error.URLError:
+            subprocess.run(["curl", "-fSL", BBBC038_URL, "-o", str(zip_path)], check=True)
 
     if not extract_dir.exists():
         with zipfile.ZipFile(zip_path) as zf:
@@ -30,7 +42,7 @@ def download_bbbc038(data_dir: Path = Path("/tmp/bbbc038")) -> Path:
 def load_sample(sample_dir: Path) -> tuple[np.ndarray, np.ndarray]:
     """Read RGB and Cell-ID Mask from a sample folder."""
     img_path = next((sample_dir / "images").glob("*.png"))
-    img = skio.imread(img_path) #reads as RGB unlike OpenCV
+    img = np.array(Image.open(img_path))  # reads as RGB unlike OpenCV
 
     if img.ndim == 2:                    # if the image has 2 channels(gray), convert it to 3 channels
         img = np.stack([img] * 3, axis=-1)
@@ -39,18 +51,24 @@ def load_sample(sample_dir: Path) -> tuple[np.ndarray, np.ndarray]:
     mask_paths = sorted((sample_dir / "masks").glob("*.png"))
     instance_mask = np.zeros(img.shape[:2], dtype=np.int32)
     for cell_id, mp in enumerate(mask_paths, start=1): 
-        instance_mask[skio.imread(mp) > 0] = cell_id
+        instance_mask[np.array(Image.open(mp)) > 0] = cell_id
 
     return img, instance_mask
 
 
 def to_three_class(instance_mask: np.ndarray) -> np.ndarray:
     """Convert cell-ID mask to 3 classes: 0=background, 1=inner cell, 2=cell boundary."""
-    target = np.zeros(instance_mask.shape, dtype=np.int64) 
+    target = np.zeros(instance_mask.shape, dtype=np.int64)
     target[instance_mask > 0] = 1
-    boundaries = find_boundaries(instance_mask, mode="inner") &(instance_mask > 0) #inner= the line of the cell starts from the cell itself-not the shell. otherwise the background pixels would increase the volume of the cells.
-    target[boundaries] = 2
-    return target   
+    padded = np.pad(instance_mask, 1, mode="edge")
+    diff = (
+        (instance_mask != padded[:-2, 1:-1])
+        | (instance_mask != padded[2:, 1:-1])
+        | (instance_mask != padded[1:-1, :-2])
+        | (instance_mask != padded[1:-1, 2:])
+    )
+    target[diff & (instance_mask > 0)] = 2
+    return target
 
 
 def normalise_image(img: np.ndarray) -> np.ndarray:
